@@ -1,0 +1,284 @@
+{
+  "version": 1,
+  "blocks": [
+    {
+      "x": 5,
+      "z": 5,
+      "level": 0,
+      "type": "fountain",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-0-1001"
+    },
+    {
+      "x": 6,
+      "z": 5,
+      "level": 0,
+      "type": "road",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-1-1002"
+    },
+    {
+      "x": 4,
+      "z": 5,
+      "level": 0,
+      "type": "road",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-2-1003"
+    },
+    {
+      "x": 5,
+      "z": 4,
+      "level": 0,
+      "type": "road",
+      "rotation": 1,
+      "palette": "charter",
+      "id": "pre-plaza_kota-3-1004"
+    },
+    {
+      "x": 5,
+      "z": 6,
+      "level": 0,
+      "type": "road",
+      "rotation": 1,
+      "palette": "charter",
+      "id": "pre-plaza_kota-4-1005"
+    },
+    {
+      "x": 3,
+      "z": 5,
+      "level": 0,
+      "type": "road",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-5-1006"
+    },
+    {
+      "x": 7,
+      "z": 5,
+      "level": 0,
+      "type": "road",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-6-1007"
+    },
+    {
+      "x": 8,
+      "z": 5,
+      "level": 0,
+      "type": "road",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-7-1008"
+    },
+    {
+      "x": 5,
+      "z": 3,
+      "level": 0,
+      "type": "road",
+      "rotation": 1,
+      "palette": "charter",
+      "id": "pre-plaza_kota-8-1009"
+    },
+    {
+      "x": 5,
+      "z": 7,
+      "level": 0,
+      "type": "road",
+      "rotation": 1,
+      "palette": "charter",
+      "id": "pre-plaza_kota-9-1010"
+    },
+    {
+      "x": 5,
+      "z": 8,
+      "level": 0,
+      "type": "road",
+      "rotation": 1,
+      "palette": "charter",
+      "id": "pre-plaza_kota-10-1011"
+    },
+    {
+      "x": 3,
+      "z": 3,
+      "level": 0,
+      "type": "tower",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-11-1012"
+    },
+    {
+      "x": 3,
+      "z": 3,
+      "level": 1,
+      "type": "tower",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-12-1013"
+    },
+    {
+      "x": 7,
+      "z": 3,
+      "level": 0,
+      "type": "house",
+      "rotation": 2,
+      "palette": "terracotta",
+      "id": "pre-plaza_kota-13-1014"
+    },
+    {
+      "x": 8,
+      "z": 3,
+      "level": 0,
+      "type": "house",
+      "rotation": 2,
+      "palette": "charter",
+      "id": "pre-plaza_kota-14-1015"
+    },
+    {
+      "x": 3,
+      "z": 7,
+      "level": 0,
+      "type": "house",
+      "rotation": 0,
+      "palette": "emerald",
+      "id": "pre-plaza_kota-15-1016"
+    },
+    {
+      "x": 4,
+      "z": 7,
+      "level": 0,
+      "type": "house",
+      "rotation": 0,
+      "palette": "terracotta",
+      "id": "pre-plaza_kota-16-1017"
+    },
+    {
+      "x": 7,
+      "z": 7,
+      "level": 0,
+      "type": "pavilion",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-17-1018"
+    },
+    {
+      "x": 2,
+      "z": 2,
+      "level": 0,
+      "type": "pine",
+      "rotation": 0,
+      "palette": "emerald",
+      "id": "pre-plaza_kota-18-1019"
+    },
+    {
+      "x": 2,
+      "z": 4,
+      "level": 0,
+      "type": "pine",
+      "rotation": 1,
+      "palette": "emerald",
+      "id": "pre-plaza_kota-19-1020"
+    },
+    {
+      "x": 9,
+      "z": 4,
+      "level": 0,
+      "type": "pine",
+      "rotation": 2,
+      "palette": "emerald",
+      "id": "pre-plaza_kota-20-1021"
+    },
+    {
+      "x": 9,
+      "z": 7,
+      "level": 0,
+      "type": "pine",
+      "rotation": 0,
+      "palette": "emerald",
+      "id": "pre-plaza_kota-21-1022"
+    },
+    {
+      "x": 8,
+      "z": 8,
+      "level": 0,
+      "type": "rockery",
+      "rotation": 1,
+      "palette": "slate",
+      "id": "pre-plaza_kota-22-1023"
+    },
+    {
+      "x": 2,
+      "z": 8,
+      "level": 0,
+      "type": "rockery",
+      "rotation": 0,
+      "palette": "slate",
+      "id": "pre-plaza_kota-23-1024"
+    },
+    {
+      "x": 4,
+      "z": 4,
+      "level": 0,
+      "type": "lamp",
+      "rotation": 0,
+      "palette": "charter",
+      "id": "pre-plaza_kota-24-1025"
+    },
+    {
+      "x": 6,
+      "z": 6,
+      "level": 0,
+      "type": "lamp",
+      "rotation": 2,
+      "palette": "charter",
+      "id": "pre-plaza_kota-25-1026"
+    },
+    {
+      "x": 6,
+      "z": 4,
+      "level": 0,
+      "type": "lamp",
+      "rotation": 3,
+      "palette": "charter",
+      "id": "pre-plaza_kota-26-1027"
+    },
+    {
+      "id": "blk-mx3lr2k8-1028",
+      "x": 4,
+      "z": 3,
+      "level": 0,
+      "type": "house",
+      "rotation": 0,
+      "palette": "emerald"
+    },
+    {
+      "id": "blk-mx3lr51f-1029",
+      "x": 1,
+      "z": 6,
+      "level": 0,
+      "type": "house",
+      "rotation": 0,
+      "palette": "emerald"
+    },
+    {
+      "id": "blk-mx3lr6vw-1030",
+      "x": 7,
+      "z": 9,
+      "level": 0,
+      "type": "house",
+      "rotation": 0,
+      "palette": "emerald"
+    },
+    {
+      "id": "blk-mx3lr85o-1031",
+      "x": 2,
+      "z": 5,
+      "level": 0,
+      "type": "lamp",
+      "rotation": 0,
+      "palette": "emerald"
+    }
+  ]
+}
