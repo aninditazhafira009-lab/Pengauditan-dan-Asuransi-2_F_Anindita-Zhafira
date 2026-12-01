@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diorama 3D Interaktif Audit - PT Nusantara Wholesale Distrindo</title>
+    <!-- Tailwind CSS untuk antarmuka responsif modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Inter', 'Segoe UI', Roboto, sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            cursor: grab;
+        }
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+        .glass-card {
+            background: rgba(15, 23, 42, 0.86);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-animate {
+            animation: slideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+    </style>
+    <!-- Pustaka Three.js r128, OrbitControls, dan Tone.js untuk efek suara interaksi -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+</head>
+<body>
+    <!-- Kanvas WebGL Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Tooltip Hover Objek 3D -->
+    <div id="hover-tooltip" class="fixed z-30 pointer-events-none hidden px-3 py-1.5 rounded-lg bg-slate-900/95 border border-sky-400/60 text-xs font-semibold text-sky-200 shadow-lg -translate-x-1/2 -translate-y-full">
+        Klik objek untuk memeriksa bukti
+    </div>
+
+    <!-- Lapisan Antarmuka Pengguna (HUD) -->
+    <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+        
+        <!-- Header & Kontrol Tambahan -->
+        <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
+            <div class="glass-card rounded-2xl p-4 sm:p-5 max-w-lg pointer-events-auto">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-400 border border-sky-500/30">
+                        Kertas Kerja Audit 3D
+                    </span>
+                    <span id="progress-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                        Zona Diperiksa: 1 / 4
+                    </span>
+                </div>
+                <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">Diorama Audit 3D: PT Nusantara</h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+                    Pemeriksaan Interaktif Siklus Penjualan &amp; Penagihan. Klik langsung objek 3D di atas panggung atau pilih tombol zona di bawah untuk mengarahkan kamera.
+                </p>
+            </div>
+
+            <!-- Tombol Utilitas -->
+            <div class="flex flex-wrap gap-2 pointer-events-auto self-start">
+                <button id="btn-flow" onclick="toggleAuditFlow()" class="glass-card hover:bg-slate-800 active:scale-95 text-xs font-semibold px-3.5 py-2.5 rounded-xl text-sky-300 transition flex items-center gap-2">
+                    <span id="flow-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    <span id="flow-label">Jejak Audit: Aktif</span>
+                </button>
+                <button id="btn-rotate" onclick="toggleAutoRotate()" class="glass-card hover:bg-slate-800 active:scale-95 text-xs font-semibold px-3.5 py-2.5 rounded-xl text-slate-200 transition">
+                    Putar Otomatis: Off
+                </button>
+            </div>
+        </div>
+
+        <!-- Panel Navigasi 4 Zona di Bagian Bawah -->
+        <div class="flex justify-center w-full">
+            <div class="glass-card rounded-2xl p-2.5 pointer-events-auto grid grid-cols-2 sm:flex sm:flex-wrap gap-2 max-w-3xl w-full">
+                <button id="zone-btn-0" onclick="focusZone(0)" class="zone-btn active bg-sky-600 text-white border border-sky-400 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition hover:brightness-110 active:scale-95 flex-1">
+                    1. Ikhtisar &amp; Meja Auditor
+                </button>
+                <button id="zone-btn-1" onclick="focusZone(1)" class="zone-btn bg-slate-800/90 text-slate-200 border border-slate-700 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition hover:bg-slate-700 active:scale-95 flex-1">
+                    2. Vouching FKT-23802
+                </button>
+                <button id="zone-btn-2" onclick="focusZone(2)" class="zone-btn bg-slate-800/90 text-slate-200 border border-slate-700 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition hover:bg-slate-700 active:scale-95 flex-1">
+                    3. Gudang Server (100 Unit)
+                </button>
+                <button id="zone-btn-3" onclick="focusZone(3)" class="zone-btn bg-slate-800/90 text-slate-200 border border-slate-700 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition hover:bg-slate-700 active:scale-95 flex-1">
+                    4. Tracing &amp; AJE-01
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detail Temuan Audit -->
+    <div id="info-modal" class="fixed right-3 left-3 sm:left-auto sm:right-5 top-auto bottom-24 sm:bottom-auto sm:top-24 sm:w-96 glass-card rounded-2xl p-5 z-20 pointer-events-auto hidden modal-animate">
+        <button onclick="closeModal()" aria-label="Tutup panel" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-lg font-bold transition">
+            &times;
+        </button>
+        <div id="modal-badge" class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider mb-2.5 bg-red-500 text-white">
+            Keterjadian / Fiktif
+        </div>
+        <h2 id="modal-title" class="text-base sm:text-lg font-bold text-sky-400 border-b border-slate-700/80 pb-2.5 mb-3 pr-7">
+            Zona Detail
+        </h2>
+        <p id="modal-desc" class="text-xs sm:text-sm leading-relaxed text-slate-200 mb-3.5">
+            Deskripsi detail temuan audit akan muncul di sini.
+        </p>
+        <div class="bg-slate-900/80 border border-slate-700/70 rounded-xl p-3 space-y-2 text-xs">
+            <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Asersi Diuji:</span>
+                <span id="modal-assertion" class="font-semibold text-white text-right">-</span>
+            </div>
+            <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Bukti Fisik:</span>
+                <span id="modal-evidence" class="font-semibold text-sky-300 text-right">-</span>
+            </div>
+            <div class="flex justify-between gap-2">
+                <span class="text-slate-400">Dampak Salah Saji:</span>
+                <span id="modal-impact" class="font-bold text-amber-400 text-right">-</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. INISIALISASI SCENE, KAMERA, DAN RENDERER ---
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0b1120);
+        scene.fog = new THREE.FogExp2(0x0b1120, 0.02);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(16, 18, 22);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.04;
+        controls.minDistance = 5;
+        controls.maxDistance = 42;
+
+        // --- 2. PENCAHAYAAN ---
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffaf0, 1.15);
+        dirLight.position.set(20, 32, 20);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 2;
+        dirLight.shadow.camera.far = 65;
+        const shadowRange = 16;
+        dirLight.shadow.camera.left = -shadowRange;
+        dirLight.shadow.camera.right = shadowRange;
+        dirLight.shadow.camera.top = shadowRange;
+        dirLight.shadow.camera.bottom = -shadowRange;
+        scene.add(dirLight);
+
+        const blueSpot = new THREE.PointLight(0x38bdf8, 1.8, 32);
+        blueSpot.position.set(-10, 9, -10);
+        scene.add(blueSpot);
+
+        const warmSpot = new THREE.PointLight(0xf59e0b, 1.2, 28);
+        warmSpot.position.set(10, 8, 10);
+        scene.add(warmSpot);
+
+        // --- 3. PLATFORM DASAR & PAPAN LABEL 3D ---
+        const interactiveMeshes = [];
+        const floatingMarkers = [];
+
+        function registerInteractive(mesh, zoneIndex, hoverLabel) {
+            mesh.userData = { zoneIndex, hoverLabel };
+            interactiveMeshes.push(mesh);
+        }
+
+        function createZoneBillboard(text, subtext, borderColor, x, y, z) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 144;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.beginPath();
+            ctx.roundRect(10, 10, 492, 124, 24);
+            ctx.fill();
+
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = borderColor;
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 30px Inter, Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, 256, 62);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '600 21px Inter, Segoe UI, sans-serif';
+            ctx.fillText(subtext, 256, 104);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
+            const sprite = new THREE.Sprite(material);
+            sprite.position.set(x, y, z);
+            sprite.scale.set(5.2, 1.46, 1);
+            scene.add(sprite);
+            return sprite;
+        }
+
+        const baseGroup = new THREE.Group();
+        const baseMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(24, 1.4, 24),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 })
+        );
+        baseMesh.position.y = -0.7;
+        baseMesh.receiveShadow = true;
+        baseGroup.add(baseMesh);
+
+        const trimMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(24.4, 0.35, 24.4),
+            new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
+        );
+        trimMesh.position.y = -1.45;
+        baseGroup.add(trimMesh);
+
+        const gridHelper = new THREE.GridHelper(24, 4, 0x38bdf8, 0x334155);
+        gridHelper.position.y = 0.01;
+        baseGroup.add(gridHelper);
+        scene.add(baseGroup);
+
+        // --- 4. ZONA 1 (INDEX 0): MEJA AUDITOR & KERTAS KERJA (-6, 0, 6) ---
+        const deskGroup = new THREE.Group();
+        deskGroup.position.set(-6, 0, 6);
+
+        const floor1 = new THREE.Mesh(
+            new THREE.BoxGeometry(11.4, 0.06, 11.4),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+        );
+        floor1.position.y = 0.03;
+        floor1.receiveShadow = true;
+        registerInteractive(floor1, 0, "Zona 1: Meja Auditor & Kertas Kerja");
+        deskGroup.add(floor1);
+
+        const deskTop = new THREE.Mesh(
+            new THREE.BoxGeometry(7, 0.35, 4),
+            new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45 })
+        );
+        deskTop.position.y = 1.8;
+        deskTop.castShadow = true;
+        deskTop.receiveShadow = true;
+        registerInteractive(deskTop, 0, "Zona 1: Meja Pemeriksaan Auditor");
+        deskGroup.add(deskTop);
+
+        // Kaki Meja
+        [[-3.2, -1.7], [3.2, -1.7], [-3.2, 1.7], [3.2, 1.7]].forEach(([lx, lz]) => {
+            const leg = new THREE.Mesh(
+                new THREE.BoxGeometry(0.3, 1.8, 0.3),
+                new THREE.MeshStandardMaterial({ color: 0x334155 })
+            );
+            leg.position.set(lx, 0.9, lz);
+            leg.castShadow = true;
+            deskGroup.add(leg);
+        });
+
+        // Kertas Kerja Audit & Laptop Auditor
+        const paper = new THREE.Mesh(
+            new THREE.BoxGeometry(2.1, 0.08, 2.8),
+            new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
+        );
+        paper.position.set(-1.3, 2.02, 0.2);
+        paper.castShadow = true;
+        registerInteractive(paper, 0, "Kertas Kerja Siklus Penjualan (W/P)");
+        deskGroup.add(paper);
+
+        const laptopBase = new THREE.Mesh(
+            new THREE.BoxGeometry(1.8, 0.1, 1.3),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 })
+        );
+        laptopBase.position.set(1.2, 2.02, -0.3);
+        deskGroup.add(laptopBase);
+
+        const laptopScreen = new THREE.Mesh(
+            new THREE.BoxGeometry(1.8, 1.15, 0.08),
+            new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.35 })
+        );
+        laptopScreen.position.set(1.2, 2.58, -0.92);
+        laptopScreen.rotation.x = -0.15;
+        registerInteractive(laptopScreen, 0, "Sistem Analisis Buku Besar Piutang");
+        deskGroup.add(laptopScreen);
+
+        const beacon0 = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.45),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 })
+        );
+        beacon0.position.set(0, 3.8, 0);
+        registerInteractive(beacon0, 0, "Zona 1: Ikhtisar Utama Audit");
+        deskGroup.add(beacon0);
+        floatingMarkers.push({ mesh: beacon0, baseY: 3.8, speed: 2.0 });
+
+        scene.add(deskGroup);
+        createZoneBillboard("1. MEJA AUDITOR", "Ikhtisar Siklus Penjualan", "#38bdf8", -6, 5.2, 6);
+
+        // --- 5. ZONA 2 (INDEX 1): VOUCHING FAKTUR FKT-23802 (6, 0, 6) ---
+        const vouchGroup = new THREE.Group();
+        vouchGroup.position.set(6, 0, 6);
+
+        const floor2 = new THREE.Mesh(
+            new THREE.BoxGeometry(11.4, 0.06, 11.4),
+            new THREE.MeshStandardMaterial({ color: 0x261822, roughness: 0.85 })
+        );
+        floor2.position.y = 0.03;
+        floor2.receiveShadow = true;
+        registerInteractive(floor2, 1, "Zona 2: Vouching Faktur FKT-23802");
+        vouchGroup.add(floor2);
+
+        const pedestal = new THREE.Mesh(
+            new THREE.BoxGeometry(4.4, 1.35, 5.0),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+        );
+        pedestal.position.y = 0.68;
+        pedestal.castShadow = true;
+        pedestal.receiveShadow = true;
+        vouchGroup.add(pedestal);
+
+        const docFkt = new THREE.Mesh(
+            new THREE.BoxGeometry(3.1, 0.12, 4.1),
+            new THREE.MeshStandardMaterial({ color: 0xfecaca, roughness: 0.3 })
+        );
+        docFkt.position.y = 1.42;
+        docFkt.castShadow = true;
+        registerInteractive(docFkt, 1, "Faktur FKT-23802 (PT Bintang Mandiri - Rp1,4 M)");
+        vouchGroup.add(docFkt);
+
+        const stamp = new THREE.Mesh(
+            new THREE.BoxGeometry(2.0, 0.22, 0.9),
+            new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x991b1b, emissiveIntensity: 0.3 })
+        );
+        stamp.position.set(0, 1.58, 0);
+        stamp.rotation.y = -0.3;
+        registerInteractive(stamp, 1, "Stempel Anomali: Tanpa Bill of Lading (Fiktif)");
+        vouchGroup.add(stamp);
+
+        const beacon1 = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.45),
+            new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xb91c1c, emissiveIntensity: 0.5 })
+        );
+        beacon1.position.set(0, 3.2, 0);
+        registerInteractive(beacon1, 1, "Temuan Keterjadian: Faktur FKT-23802");
+        vouchGroup.add(beacon1);
+        floatingMarkers.push({ mesh: beacon1, baseY: 3.2, speed: 2.6 });
+
+        scene.add(vouchGroup);
+        createZoneBillboard("2. VOUCHING FKT-23802", "Temuan Fiktif Rp1,4 Miliar", "#ef4444", 6, 4.8, 6);
+
+        // --- 6. ZONA 3 (INDEX 2): GUDANG SERVER 100 UNIT (-6, 0, -6) ---
+        const whGroup = new THREE.Group();
+        whGroup.position.set(-6, 0, -6);
+
+        const floor3 = new THREE.Mesh(
+            new THREE.BoxGeometry(11.4, 0.06, 11.4),
+            new THREE.MeshStandardMaterial({ color: 0x172536, roughness: 0.85 })
+        );
+        floor3.position.y = 0.03;
+        floor3.receiveShadow = true;
+        registerInteractive(floor3, 2, "Zona 3: Inspeksi Fisik Gudang Server");
+        whGroup.add(floor3);
+
+        const wall = new THREE.Mesh(
+            new THREE.BoxGeometry(8.6, 5.2, 0.3),
+            new THREE.MeshStandardMaterial({ color: 0x334155, transparent: true, opacity: 0.78 })
+        );
+        wall.position.set(0, 2.6, -4.1);
+        wall.receiveShadow = true;
+        whGroup.add(wall);
+
+        const serverMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.7, roughness: 0.25 });
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                const serverRack = new THREE.Mesh(new THREE.BoxGeometry(1.8, 3.5, 1.2), serverMat);
+                serverRack.position.set(-2.5 + (i * 2.5), 1.75, -2.1 + (j * 1.8));
+                serverRack.castShadow = true;
+                serverRack.receiveShadow = true;
+                registerInteractive(serverRack, 2, "Stok Fisik 100 Unit Server (Belum Dikirim 2023)");
+                whGroup.add(serverRack);
+            }
+        }
+
+        const beacon2 = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.45),
+            new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.5 })
+        );
+        beacon2.position.set(0, 4.6, 0.5);
+        registerInteractive(beacon2, 2, "Inspeksi Fisik Gudang: 100 Unit Server");
+        whGroup.add(beacon2);
+        floatingMarkers.push({ mesh: beacon2, baseY: 4.6, speed: 2.3 });
+
+        scene.add(whGroup);
+        createZoneBillboard("3. GUDANG SERVER", "100 Unit Tersimpan (Cutoff)", "#f59e0b", -6, 6.2, -6);
+
+        // --- 7. ZONA 4 (INDEX 3): TRACING & JURNAL AJE-01 (6, 0, -6) ---
+        const traceGroup = new THREE.Group();
+        traceGroup.position.set(6, 0, -6);
+
+        const floor4 = new THREE.Mesh(
+            new THREE.BoxGeometry(11.4, 0.06, 11.4),
+            new THREE.MeshStandardMaterial({ color: 0x132a24, roughness: 0.85 })
+        );
+        floor4.position.y = 0.03;
+        floor4.receiveShadow = true;
+        registerInteractive(floor4, 3, "Zona 4: Tracing Pengiriman & AJE-01");
+        traceGroup.add(floor4);
+
+        const truckBody = new THREE.Mesh(
+            new THREE.BoxGeometry(3.6, 2.1, 1.9),
+            new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.4 })
+        );
+        truckBody.position.set(-0.4, 1.55, -0.5);
+        truckBody.castShadow = true;
+        registerInteractive(truckBody, 3, "Armada PT Delta Logistik (FKT-23803 - Rp620 Juta)");
+        traceGroup.add(truckBody);
+
+        const truckCabin = new THREE.Mesh(
+            new THREE.BoxGeometry(1.5, 1.65, 1.8),
+            new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.4 })
+        );
+        truckCabin.position.set(2.15, 1.32, -0.5);
+        truckCabin.castShadow = true;
+        registerInteractive(truckCabin, 3, "Kabin Pengiriman Cutoff Akhir Tahun");
+        traceGroup.add(truckCabin);
+
+        // Roda Truk
+        [[-1.4, 0.48], [0.6, 0.48], [2.1, 0.48], [-1.4, -1.48], [0.6, -1.48], [2.1, -1.48]].forEach(([wx, wz]) => {
+            const wheel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.45, 0.25, 16),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a })
+            );
+            wheel.rotation.x = Math.PI / 2;
+            wheel.position.set(wx, 0.45, wz);
+            traceGroup.add(wheel);
+        });
+
+        const board = new THREE.Mesh(
+            new THREE.BoxGeometry(2.4, 3.0, 0.16),
+            new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 })
+        );
+        board.position.set(-2.2, 2.2, 2.2);
+        board.rotation.y = 0.45;
+        board.castShadow = true;
+        registerInteractive(board, 3, "Papan Jurnal Penyesuaian Audit (AJE-01)");
+        traceGroup.add(board);
+
+        const beacon3 = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.45),
+            new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x047857, emissiveIntensity: 0.5 })
+        );
+        beacon3.position.set(0, 4.2, 0);
+        registerInteractive(beacon3, 3, "Zona 4: Tracing & Jurnal AJE-01");
+        traceGroup.add(beacon3);
+        floatingMarkers.push({ mesh: beacon3, baseY: 4.2, speed: 2.4 });
+
+        scene.add(traceGroup);
+        createZoneBillboard("4. TRACING & AJE-01", "Koreksi & Cutoff Rp620 Juta", "#10b981", 6, 5.8, -6);
+
+        // --- 8. VISUALISASI ALUR JEJAK AUDIT ANTAR ZONA ---
+        let auditFlowActive = true;
+        const flowNodes = [
+            new THREE.Vector3(-6, 2.4, 6),
+            new THREE.Vector3(6, 2.4, 6),
+            new THREE.Vector3(-6, 2.4, -6),
+            new THREE.Vector3(6, 2.4, -6)
+        ];
+        const flowCurve = new THREE.CatmullRomCurve3(flowNodes, true);
+        const tubeGeo = new THREE.TubeGeometry(flowCurve, 80, 0.06, 8, true);
+        const tubeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 });
+        const flowTube = new THREE.Mesh(tubeGeo, tubeMat);
+        scene.add(flowTube);
+
+        const flowPackets = [];
+        for (let i = 0; i < 6; i++) {
+            const pkt = new THREE.Mesh(
+                new THREE.SphereGeometry(0.18, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+            );
+            scene.add(pkt);
+            flowPackets.push({ mesh: pkt, offset: i / 6 });
+        }
+
+        function toggleAuditFlow() {
+            auditFlowActive = !auditFlowActive;
+            flowTube.visible = auditFlowActive;
+            flowPackets.forEach(p => p.mesh.visible = auditFlowActive);
+            document.getElementById('flow-label').innerText = auditFlowActive ? "Jejak Audit: Aktif" : "Jejak Audit: Off";
+            const dot = document.getElementById('flow-dot');
+            dot.className = auditFlowActive
+                ? "w-2 h-2 rounded-full bg-emerald-400 animate-ping"
+                : "w-2 h-2 rounded-full bg-slate-500";
+        }
+
+        function toggleAutoRotate() {
+            controls.autoRotate = !controls.autoRotate;
+            controls.autoRotateSpeed = 0.8;
+            document.getElementById('btn-rotate').innerText = controls.autoRotate
+                ? "Putar Otomatis: On"
+                : "Putar Otomatis: Off";
+        }
+
+        // --- 9. DATA TEMUAN AUDIT & NAVIGASI INTERAKTIF ---
+        const visitedZones = new Set([0]);
+
+        const zonesData = [
+            {
+                camPos: { x: 16, y: 18, z: 22 },
+                targetPos: { x: 0, y: 0, z: 0 },
+                title: "Ikhtisar Utama Audit Diorama",
+                badge: "Overview Siklus",
+                badgeClass: "bg-emerald-500 text-white",
+                assertion: "Keterjadian, Kelengkapan & Cutoff",
+                evidence: "Buku Besar & Kertas Kerja (W/P)",
+                impact: "2 Temuan Utama Teridentifikasi",
+                desc: "Pemeriksaan atas Siklus Penjualan & Penagihan PT Nusantara Wholesale Distrindo mencakup pengujian Vouching (keterjadian) dan Tracing (kelengkapan cutoff) pada 4 zona operasional."
+            },
+            {
+                camPos: { x: 11.5, y: 7.5, z: 12 },
+                targetPos: { x: 6, y: 1.2, z: 6 },
+                title: "Zona Vouching: Faktur FKT-23802",
+                badge: "Penjualan Fiktif (Rp1,4 M)",
+                badgeClass: "bg-red-500 text-white",
+                assertion: "Keterjadian (Occurrence)",
+                evidence: "Faktur FKT-23802 & Surat Konfirmasi",
+                impact: "Overstatement Piutang Rp1,4 Miliar",
+                desc: "Pengujian mundur (vouching) dari Piutang ke Dokumen Sumber menemukan Faktur FKT-23802 PT Bintang Mandiri tanpa Surat Jalan (Bill of Lading) dan konfirmasi positif ditolak oleh debitur."
+            },
+            {
+                camPos: { x: -11.5, y: 9.5, z: 0.5 },
+                targetPos: { x: -6, y: 2, z: -6 },
+                title: "Zona Gudang: Stok 100 Server",
+                badge: "Bukti Fisik Asersi Occurrence",
+                badgeClass: "bg-amber-400 text-slate-950",
+                assertion: "Keterjadian & Pisah Batas",
+                evidence: "Observasi Fisik Gudang (Stock Opname)",
+                impact: "100 Unit Server Belum Terkirim",
+                desc: "Inspeksi fisik membuktikan 100 unit server masih tersimpan di gudang PT Nusantara dan belum pernah dikirimkan pada tahun 2023, melanggar asersi Keterjadian & Pisah Batas (Cutoff)."
+            },
+            {
+                camPos: { x: 12.5, y: 8.5, z: -1 },
+                targetPos: { x: 6, y: 1.5, z: -6 },
+                title: "Zona Tracing & Jurnal AJE-01",
+                badge: "Koreksi & Cutoff Tracing",
+                badgeClass: "bg-emerald-500 text-white",
+                assertion: "Kelengkapan & Pisah Batas (Cutoff)",
+                evidence: "Surat Jalan PT Delta Logistik & AJE-01",
+                impact: "Koreksi FKT-23802 & Tracing Rp620 Jt",
+                desc: "Auditor menerbitkan Jurnal Penyesuaian Audit AJE-01 untuk membalik Penjualan Fiktif dan melakukan Tracing pengiriman PT Delta Logistik (FKT-23803 senilai Rp620 Juta)."
+            }
+        ];
+
+        function playClickChime() {
+            try {
+                if (typeof Tone !== 'undefined') {
+                    if (Tone.context.state !== 'running') Tone.start();
+                    const synth = new Tone.Synth({
+                        oscillator: { type: 'sine' },
+                        envelope: { attack: 0.01, decay: 0.12, sustain: 0, release: 0.1 }
+                    }).toDestination();
+                    synth.volume.value = -14;
+                    synth.triggerAttackRelease('C5', '16n');
+                }
+            } catch (e) {
+                // Abaikan jika browser memblokir audio
+            }
+        }
+
+        let camAnimId = null;
+
+        function focusZone(index) {
+            playClickChime();
+            visitedZones.add(index);
+            document.getElementById('progress-badge').innerText = `Zona Diperiksa: ${visitedZones.size} / 4`;
+
+            document.querySelectorAll('.zone-btn').forEach((btn, i) => {
+                if (i === index) {
+                    btn.className = "zone-btn active bg-sky-600 text-white border border-sky-400 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition hover:brightness-110 active:scale-95 flex-1 shadow-lg shadow-sky-500/25";
+                } else {
+                    btn.className = "zone-btn bg-slate-800/90 text-slate-200 border border-slate-700 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition hover:bg-slate-700 active:scale-95 flex-1";
+                }
+            });
+
+            const data = zonesData[index];
+            const duration = 950;
+            const startCam = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+            const startTarget = { x: controls.target.x, y: controls.target.y, z: controls.target.z };
+            const startTime = performance.now();
+
+            if (camAnimId) cancelAnimationFrame(camAnimId);
+
+            function animateCam(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const ease = 0.5 - Math.cos(progress * Math.PI) / 2;
+
+                camera.position.x = startCam.x + (data.camPos.x - startCam.x) * ease;
+                camera.position.y = startCam.y + (data.camPos.y - startCam.y) * ease;
+                camera.position.z = startCam.z + (data.camPos.z - startCam.z) * ease;
+
+                controls.target.x = startTarget.x + (data.targetPos.x - startTarget.x) * ease;
+                controls.target.y = startTarget.y + (data.targetPos.y - startTarget.y) * ease;
+                controls.target.z = startTarget.z + (data.targetPos.z - startTarget.z) * ease;
+
+                controls.update();
+
+                if (progress < 1) {
+                    camAnimId = requestAnimationFrame(animateCam);
+                } else {
+                    showModal(data);
+                }
+            }
+            camAnimId = requestAnimationFrame(animateCam);
+        }
+
+        function showModal(data) {
+            const modal = document.getElementById('info-modal');
+            const badge = document.getElementById('modal-badge');
+            document.getElementById('modal-title').innerText = data.title;
+            document.getElementById('modal-desc').innerText = data.desc;
+            document.getElementById('modal-assertion').innerText = data.assertion;
+            document.getElementById('modal-evidence').innerText = data.evidence;
+            document.getElementById('modal-impact').innerText = data.impact;
+
+            badge.innerText = data.badge;
+            badge.className = 'inline-block px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider mb-2.5 ' + data.badgeClass;
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('info-modal').classList.add('hidden');
+        }
+
+        // --- 10. RAYCASTING (KLIK & HOVER LANGSUNG DI OBJEK 3D) ---
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2();
+        const tooltip = document.getElementById('hover-tooltip');
+        let pointerDownPos = { x: 0, y: 0 };
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+        });
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactiveMeshes);
+
+            if (hits.length > 0) {
+                container.style.cursor = 'pointer';
+                tooltip.style.display = 'block';
+                tooltip.style.left = e.clientX + 'px';
+                tooltip.style.top = (e.clientY - 12) + 'px';
+                tooltip.innerText = hits[0].object.userData.hoverLabel;
+            } else {
+                container.style.cursor = 'grab';
+                tooltip.style.display = 'none';
+            }
+        });
+
+        renderer.domElement.addEventListener('pointerup', (e) => {
+            const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (dist > 6) return; // Abaikan jika pengguna sedang menggeser kamera (drag)
+
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(interactiveMeshes);
+            if (hits.length > 0) {
+                const idx = hits[0].object.userData.zoneIndex;
+                if (typeof idx === 'number') {
+                    focusZone(idx);
+                }
+            }
+        });
+
+        // Mulai di Zona 0 saat halaman dimuat
+        focusZone(0);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- 11. LOOP ANIMASI UTAMA ---
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const t = clock.getElapsedTime();
+
+            floatingMarkers.forEach(item => {
+                item.mesh.rotation.y = t * 1.6;
+                item.mesh.position.y = item.baseY + Math.sin(t * item.speed) * 0.16;
+            });
+
+            if (auditFlowActive) {
+                flowPackets.forEach(pkt => {
+                    const u = (t * 0.12 + pkt.offset) % 1;
+                    const pos = flowCurve.getPointAt(u);
+                    pkt.mesh.position.copy(pos);
+                });
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
