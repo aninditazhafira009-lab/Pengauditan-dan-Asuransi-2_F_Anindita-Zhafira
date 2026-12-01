@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anatomi Audit Siklus Penjualan - PT HILLSBURG INDONESIA TBK</title>
+    <style>
+        :root {
+            --bg-dark: #07090e;
+            --panel-bg: #0d121c;
+            --border-color: #1f2a3f;
+            --text-main: #f1f5f9;
+            --text-muted: #64748b;
+            
+            /* Cyberpunk/High-tech Palette */
+            --neon-blue: #00d2ff;
+            --neon-green: #00ff88;
+            --neon-orange: #ff8c00;
+            --neon-red: #ff3366;
+            --neon-purple: #b05cff;
+            --neon-yellow: #fcd34d;
+            --neon-cyan: #06b6d4;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Top Metrics Header (Matches Screenshot) */
+        .metrics-header {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            background: #090c14;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .metric-card {
+            padding: 14px 18px;
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .metric-card:last-child { border-right: none; }
+
+        .metric-title {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+        }
+
+        .metric-val {
+            font-size: 1.15rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', 'Courier New', monospace;
+            text-shadow: 0 0 10px rgba(255,255,255,0.1);
+        }
+        
+        .metric-sub { font-size: 0.65rem; color: var(--text-muted); font-weight: 500; }
+
+        /* Navigation Tabs */
+        .tabs-nav {
+            display: flex;
+            background: #0b1018;
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 16px;
+        }
+
+        .tab-btn {
+            padding: 14px 24px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-btn:hover { color: var(--text-main); }
+        .tab-btn.active {
+            color: var(--neon-orange);
+            border-bottom-color: var(--neon-orange);
+            background: rgba(255, 140, 0, 0.05);
+        }
+
+        /* Main Content */
+        .tab-content { flex: 1; position: relative; display: flex; flex-direction: column; overflow: hidden; }
+        .tab-pane { display: none; width: 100%; height: 100%; flex-direction: column; }
+        .tab-pane.active { display: flex; }
+        .tab-content-scroll { overflow-y: auto; height: 100%; padding: 24px; background: var(--bg-dark); width: 100%; }
+
+        /* Isometric Canvas Area */
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, #0f172a 0%, #07090e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            min-height: 400px;
+        }
+
+        svg { width: 100%; height: 100%; max-height: 700px; outline: none; }
+
+        .legend-bar {
+            position: absolute;
+            top: 20px; left: 20px; right: 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .legend-items { display: flex; gap: 20px; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+        .legend-item { display: flex; align-items: center; gap: 8px; background: rgba(0,0,0,0.6); padding: 6px 10px; border-radius: 4px; border: 1px solid #1e293b; backdrop-filter: blur(4px); }
+        .legend-color { width: 12px; height: 12px; border-radius: 2px; }
+        .coordinate-display { background: rgba(0,0,0,0.6); padding: 6px 10px; border: 1px solid #1e293b; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #94a3b8; }
+
+        /* Interactive SVG Elements */
+        .iso-node { cursor: pointer; transition: filter 0.3s; }
+        .iso-node:hover { filter: drop-shadow(0 0 12px rgba(255,255,255,0.4)); }
+        .iso-text { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: bold; pointer-events: none; }
+        .iso-subtext { font-family: 'Segoe UI', sans-serif; font-size: 9px; fill: #94a3b8; pointer-events: none; }
+        .iso-line { stroke-dasharray: 4 4; animation: dash 20s linear infinite; }
+        @keyframes dash { to { stroke-dashoffset: -100; } }
+
+        /* Bottom Control Panel */
+        .bottom-panel {
+            background-color: var(--panel-bg);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            padding: 24px;
+            gap: 30px;
+            min-height: 280px;
+            font-size: 0.8rem;
+            z-index: 20;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.5);
+        }
+
+        .panel-left { flex: 0 0 45%; display: flex; flex-direction: column; gap: 16px; border-right: 1px dashed #334155; padding-right: 30px; }
+        .panel-right { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+
+        .panel-heading {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2px;
+        }
+
+        /* Buttons & Slider */
+        .vector-btns { display: flex; gap: 12px; }
+        .vector-btn {
+            flex: 1; padding: 12px; background: #0f1522; border: 1px solid var(--border-color);
+            color: var(--text-muted); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+            border-radius: 6px; cursor: pointer; transition: all 0.2s; text-align: center;
+        }
+        .vector-btn:hover { border-color: #475569; color: #fff; }
+        .vector-btn.active.vouching { background: rgba(0, 210, 255, 0.1); border-color: var(--neon-blue); color: var(--neon-blue); box-shadow: inset 0 0 10px rgba(0,210,255,0.1); }
+        .vector-btn.active.tracing { background: rgba(0, 255, 136, 0.1); border-color: var(--neon-green); color: var(--neon-green); box-shadow: inset 0 0 10px rgba(0,255,136,0.1); }
+
+        .slider-container { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; background: #0b0f17; padding: 16px; border-radius: 8px; border: 1px solid #1e293b; }
+        .slider-label { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--text-muted); }
+        
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%;
+            background: var(--neon-orange); cursor: pointer; margin-top: -7px;
+            box-shadow: 0 0 15px rgba(255,140,0,0.8); border: 2px solid #fff; transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:active { transform: scale(1.2); }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 4px; cursor: pointer; background: #334155; border-radius: 2px; }
+
+        .jump-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .jump-btn {
+            background: #0f1522; border: 1px solid var(--border-color); color: var(--text-muted);
+            padding: 10px; border-radius: 6px; font-size: 0.75rem; text-align: left; cursor: pointer;
+            transition: all 0.2s; font-family: 'JetBrains Mono', monospace;
+        }
+        .jump-btn:hover { border-color: #64748b; color: var(--text-main); background: #1e293b; }
+        .jump-btn.active { border-color: var(--neon-orange); color: var(--neon-orange); background: rgba(255,140,0,0.1); box-shadow: 0 0 10px rgba(255,140,0,0.15); }
+
+        /* Detail Panel */
+        .detail-header-box { display: flex; justify-content: space-between; align-items: center; border: 1px solid #334155; padding: 12px 18px; border-radius: 6px; background: rgba(0,0,0,0.4); }
+        .detail-title { color: var(--neon-orange); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; font-weight: bold; }
+        .detail-badge { background: rgba(255,51,102,0.1); color: var(--neon-red); padding: 4px 10px; font-size: 0.7rem; border-radius: 4px; font-weight: bold; border: 1px solid rgba(255,51,102,0.3); }
+        .detail-desc { color: #cbd5e1; line-height: 1.6; font-size: 0.85rem; margin: 5px 0; }
+        
+        .audit-trail { background: #070a10; border: 1px solid var(--border-color); padding: 18px; border-radius: 8px; flex: 1; }
+        .audit-trail-title { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: var(--text-muted); margin-bottom: 14px; text-transform: uppercase; }
+        .trail-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .trail-step { display: flex; align-items: center; background: #111827; padding: 8px 14px; border-radius: 6px; border: 1px solid #334155; font-size: 0.75rem; gap: 10px; font-weight: 500; }
+        .trail-step-tag { font-size: 0.65rem; padding: 2px 6px; border-radius: 3px; font-family: 'JetBrains Mono', monospace; background: rgba(255,255,255,0.08); font-weight: bold; }
+        .trail-arrow { color: #475569; font-size: 0.9rem; }
+
+        /* Tables for Tabs */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.85rem; }
+        th, td { border: 1px solid var(--border-color); padding: 14px; text-align: left; }
+        th { background: #111827; color: var(--neon-orange); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; font-size: 0.75rem; }
+        tr:nth-child(even) { background: rgba(255,255,255,0.02); }
+        tr:hover { background: rgba(255,255,255,0.05); }
+
+        @media (max-width: 1200px) { .metrics-header { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 900px) { .bottom-panel { flex-direction: column; } .panel-left { border-right: none; border-bottom: 1px dashed var(--border-color); padding-right: 0; padding-bottom: 24px; } }
+    </style>
+</head>
+<body>
+
+    <!-- Metrics Header (6 Cards) -->
+    <div class="metrics-header">
+        <div class="metric-card">
+            <div class="metric-title"><span style="color:var(--neon-blue)">📊</span> AR UNADJUSTED</div>
+            <div class="metric-val" style="color: #f1f5f9;">Rp 830.000.000</div>
+            <div class="metric-sub">Per buku besar GL-102</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title"><span style="color:var(--neon-orange)">📝</span> NET PAJE AR</div>
+            <div class="metric-val" style="color: var(--neon-red);">-Rp 180.000.000</div>
+            <div class="metric-sub">Model Penuh Sesuai Arens</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title"><span style="color:var(--neon-green)">🛡️</span> AUDITED BALANCE</div>
+            <div class="metric-val" style="color: var(--neon-green);">Rp 650.000.000</div>
+            <div class="metric-sub">Saldo Wajar Teruji</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title"><span style="color:var(--neon-cyan)">📦</span> PENJUALAN AUDITED</div>
+            <div class="metric-val" style="color: var(--neon-cyan);">Rp 3.870.000.000</div>
+            <div class="metric-sub">Semula: Rp 4.000.000.000</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title"><span style="color:var(--neon-yellow)">⚠️</span> MATERIALITAS PISAH BATAS</div>
+            <div class="metric-val" style="color: var(--neon-orange);">25,3% Toleransi</div>
+            <div class="metric-sub" style="color: var(--neon-red);">ST-03 Melebihi Toleransi</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-title"><span style="color:var(--neon-purple)">✔️</span> SKOR KONTROL INTERNAL</div>
+            <div class="metric-val" style="color: var(--neon-purple);">MODERATE-HIGH RISK</div>
+            <div class="metric-sub">2 Pengendalian Kritis Gagal</div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-nav">
+        <button class="tab-btn active" data-target="tab-1">A 1. RIG METROLOGI FISIK & PROBE ISOMETRIK</button>
+        <button class="tab-btn" data-target="tab-2">📄 2. KERTAS KERJA PAJE SIMULATOR</button>
+        <button class="tab-btn" data-target="tab-3">⚙️ 3. MATRIKS METODOLOGI ARENS (TOC & STOT)</button>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="tab-content">
+        
+        <!-- Tab 1: 3D Isometric Canvas -->
+        <div class="tab-pane active" id="tab-1">
+            <div class="canvas-container" id="canvas-wrapper">
+                <div class="legend-bar">
+                    <div class="legend-items">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: var(--neon-blue);"></div>
+                            <span style="color: var(--neon-blue)">Vouching Vector (GL → Fisik/Dokumen Pemicu: Occurrence)</span>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: var(--neon-green);"></div>
+                            <span style="color: var(--neon-green)">Tracing Vector (Kargo Fisik → GL: Completeness)</span>
+                        </div>
+                    </div>
+                    <div class="coordinate-display" id="coord-display">KOORDINAT REL: X: 530 | Y: 380</div>
+                    <div style="position: absolute; bottom: 20px; right: 30px; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; color: #475569; letter-spacing: 2px; font-weight: bold; pointer-events: none; z-index: 10;">
+                        ENTITAS AUDIT: PT HILLSBURG INDONESIA TBK
+                    </div>
+                </div>
+
+                <svg id="iso-svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet">
+                    <defs>
+                        <!-- Glow Filters -->
+                        <filter id="glow-orange"><feGaussianBlur stdDeviation="6" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        <filter id="glow-blue"><feGaussianBlur stdDeviation="5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        <filter id="glow-green"><feGaussianBlur stdDeviation="5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        <filter id="glow-red"><feGaussianBlur stdDeviation="5" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                        
+                        <linearGradient id="grid-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e293b" stop-opacity="0.9"/><stop offset="100%" stop-color="#0f172a" stop-opacity="0.1"/></linearGradient>
+                    </defs>
+
+                    <!-- Base Grid & Tracks -->
+                    <!-- System Centered at (600, 300) -->
+                    <g transform="translate(600, 300)">
+                        <!-- Floor -->
+                        <polygon points="0,-50 500,200 0,450 -500,200" fill="url(#grid-grad)" stroke="#1e293b" stroke-width="2"/>
+                        <!-- Decorative Lines -->
+                        <line x1="-400" y1="150" x2="400" y2="150" stroke="#334155" stroke-width="1" stroke-dasharray="4 4" transform="rotate(26.565)"/>
+                        <line x1="-400" y1="-150" x2="400" y2="-150" stroke="#334155" stroke-width="1" stroke-dasharray="4 4" transform="rotate(-26.565)"/>
+                        
+                        <!-- Track 1 (Vouching - Blue Line) -->
+                        <line x1="-250" y1="75" x2="250" y2="325" stroke="#1e293b" stroke-width="12" stroke-linecap="square"/>
+                        <line x1="-250" y1="75" x2="250" y2="325" stroke="#00d2ff" stroke-width="3" class="iso-line"/>
+                        
+                        <!-- Track 2 (Tracing - Green Line) -->
+                        <line x1="-100" y1="150" x2="400" y2="400" stroke="#1e293b" stroke-width="12" stroke-linecap="square"/>
+                        <line x1="-100" y1="150" x2="400" y2="400" stroke="#00ff88" stroke-width="3" class="iso-line"/>
+                    </g>
+
+                    <!-- 3D CUBES / STATIONS (Nodes) -->
+                    <g transform="translate(600, 300)">
+                        <!-- ST-01 (Slider: 10%, Track 1) X: -200, Y: 100 -->
+                        <g class="iso-node" data-st="ST-01" transform="translate(-200, 100)">
+                            <text x="-50" y="-60" class="iso-text" fill="#ff3366">ST-01: OVERLIMIT (145M)</text>
+                            <line x1="0" y1="0" x2="-80" y2="-30" stroke="#475569" stroke-width="1" stroke-dasharray="3 3"/>
+                            <text x="-120" y="-30" class="iso-subtext" fill="#ef4444">REL GL-401</text>
+                            <!-- Red Cube -->
+                            <polygon points="0,-15 25,-27.5 50,-15 25,-2.5" fill="#be123c" stroke="#f43f5e" stroke-width="1"/>
+                            <polygon points="0,-15 25,-2.5 25,22.5 0,10" fill="#9f1239" stroke="#f43f5e" stroke-width="1"/>
+                            <polygon points="50,-15 25,-2.5 25,22.5 50,10" fill="#881337" stroke="#f43f5e" stroke-width="1"/>
+                        </g>
+
+                        <!-- ST-02 (Slider: 45%, Track 1) X: -25, Y: 187.5 -->
+                        <g class="iso-node" data-st="ST-02" transform="translate(-25, 187.5)">
+                            <text x="-60" y="-80" class="iso-text" fill="#ff8c00">ST-02: CALC DEFICIT (-5M)</text>
+                            <!-- Orange Base -->
+                            <polygon points="0,-15 30,-30 60,-15 30,0" fill="#c2410c" stroke="#fbbf24" stroke-width="1"/>
+                            <polygon points="0,-15 30,0 30,25 0,10" fill="#9a3412" stroke="#fbbf24" stroke-width="1"/>
+                            <polygon points="60,-15 30,0 30,25 60,10" fill="#7c2d12" stroke="#fbbf24" stroke-width="1"/>
+                            <!-- Small Red Top -->
+                            <polygon points="15,-22.5 30,-30 45,-22.5 30,-15" fill="#ef4444" stroke="#fca5a5" stroke-width="1"/>
+                            <polygon points="15,-22.5 30,-15 30,-5 15,-12.5" fill="#b91c1c" stroke="#fca5a5" stroke-width="1"/>
+                            <polygon points="45,-22.5 30,-15 30,-5 45,-12.5" fill="#991b1b" stroke="#fca5a5" stroke-width="1"/>
+                        </g>
+
+                        <!-- ST-03 (Slider: 75%, Track 1) X: 125, Y: 262.5 -->
+                        <g class="iso-node" data-st="ST-03" transform="translate(125, 262.5)">
+                            <text x="-40" y="-90" class="iso-text glow-blue" fill="#00d2ff">ST-03: CUTOFF TRIP (210M)</text>
+                            <line x1="30" y1="-80" x2="30" y2="-40" stroke="#00d2ff" stroke-width="1.5" stroke-dasharray="3 3"/>
+                            <polygon points="15,-85 45,-85 45,-75 15,-75" fill="#ef4444" stroke="#f87171" stroke-width="1"/>
+                            <!-- Blue glowing box -->
+                            <g filter="url(#glow-blue)">
+                                <polygon points="0,-20 30,-35 60,-20 30,-5" fill="transparent" stroke="#00d2ff" stroke-width="2"/>
+                                <polygon points="0,-20 30,-5 30,25 0,10" fill="transparent" stroke="#00d2ff" stroke-width="2"/>
+                                <polygon points="60,-20 30,-5 30,25 60,10" fill="transparent" stroke="#00d2ff" stroke-width="2"/>
+                            </g>
+                            <polygon points="5,-17.5 30,-30 55,-17.5 30,-5" fill="#1e3a8a" stroke="#3b82f6" stroke-width="1"/>
+                            <polygon points="5,-17.5 30,-5 30,20 5,7.5" fill="#1e40af" stroke="#3b82f6" stroke-width="1"/>
+                            <polygon points="55,-17.5 30,-5 30,20 55,7.5" fill="#172554" stroke="#3b82f6" stroke-width="1"/>
+                        </g>
+
+                        <!-- ST-06 (Slider: 30%, Track 2) X: 50, Y: 225 -->
+                        <g class="iso-node" data-st="ST-06" transform="translate(50, 225)">
+                            <text x="-60" y="-80" class="iso-text" fill="#b05cff">ST-06: SEGREGATION LEAK (+50M)</text>
+                            <!-- Gray Cube -->
+                            <polygon points="0,-20 25,-32.5 50,-20 25,-7.5" fill="#475569" stroke="#94a3b8" stroke-width="1"/>
+                            <polygon points="0,-20 25,-7.5 25,17.5 0,5" fill="#334155" stroke="#94a3b8" stroke-width="1"/>
+                            <polygon points="50,-20 25,-7.5 25,17.5 50,5" fill="#1e293b" stroke="#94a3b8" stroke-width="1"/>
+                            <circle cx="10" cy="-5" r="3" fill="#fcd34d" filter="url(#glow-orange)"/>
+                            <circle cx="20" cy="0" r="3" fill="#fcd34d" filter="url(#glow-orange)"/>
+                        </g>
+
+                        <!-- ST-05 (Slider: 60%, Track 2) X: 200, Y: 300 -->
+                        <g class="iso-node" data-st="ST-05" transform="translate(200, 300)">
+                            <text x="20" y="-70" class="iso-text" fill="#00d2ff">ST-05: 5-DAY FLOAT (60M)</text>
+                            <line x1="25" y1="-30" x2="60" y2="-60" stroke="#ff8c00" stroke-width="2" stroke-dasharray="4 4" filter="url(#glow-orange)"/>
+                            <circle cx="60" cy="-60" r="8" fill="#ff8c00" stroke="#fcd34d" stroke-width="2"/>
+                            <!-- Blue Base -->
+                            <polygon points="0,-15 25,-27.5 50,-15 25,-2.5" fill="#0284c7" stroke="#38bdf8" stroke-width="1"/>
+                            <polygon points="0,-15 25,-2.5 25,22.5 0,10" fill="#0369a1" stroke="#38bdf8" stroke-width="1"/>
+                            <polygon points="50,-15 25,-2.5 25,22.5 50,10" fill="#075985" stroke="#38bdf8" stroke-width="1"/>
+                        </g>
+
+                        <!-- ST-04 (Slider: 82%, Track 2) X: 310, Y: 355 -->
+                        <g class="iso-node" data-st="ST-04" transform="translate(310, 355)">
+                            <text x="-40" y="-70" class="iso-text" fill="#00ff88">ST-04: UNBILLED CARGO (+75M)</text>
+                            <!-- Green Base -->
+                            <polygon points="0,-15 35,-32.5 70,-15 35,2.5" fill="#047857" stroke="#34d399" stroke-width="1"/>
+                            <polygon points="0,-15 35,2.5 35,27.5 0,10" fill="#065f46" stroke="#34d399" stroke-width="1"/>
+                            <polygon points="70,-15 35,2.5 35,27.5 70,10" fill="#064e3b" stroke="#34d399" stroke-width="1"/>
+                            <!-- Yellow Top -->
+                            <polygon points="15,-30 35,-40 55,-30 35,-20" fill="#d97706" stroke="#fbbf24" stroke-width="1"/>
+                            <polygon points="15,-30 35,-20 35,-5 15,-15" fill="#b45309" stroke="#fbbf24" stroke-width="1"/>
+                            <polygon points="55,-30 35,-20 35,-5 55,-15" fill="#92400e" stroke="#fbbf24" stroke-width="1"/>
+                        </g>
+                        
+                        <!-- Dynamic Gantry Assembly -->
+                        <g id="gantry-system" style="transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);">
+                            <!-- The arch logic: Left foot on Track 1 (0,0), Right foot on Track 2 (150, 75) -->
+                            <!-- Gantry spans exactly between the tracks -->
+                            
+                            <!-- Left Pillar (Track 1) -->
+                            <polygon points="-10,0 10,10 10,-90 -10,-100" fill="#d97706" stroke="#fbbf24" stroke-width="1"/>
+                            <polygon points="10,10 30,0 30,-100 10,-90" fill="#b45309" stroke="#fbbf24" stroke-width="1"/>
+                            
+                            <!-- Right Pillar (Track 2) -->
+                            <polygon points="140,75 160,85 160,-15 140,-25" fill="#d97706" stroke="#fbbf24" stroke-width="1"/>
+                            <polygon points="160,85 180,75 180,-25 160,-15" fill="#b45309" stroke="#fbbf24" stroke-width="1"/>
+                            
+                            <!-- Top Bridge -->
+                            <polygon points="-10,-100 140,-25 180,-25 30,-100" fill="#f59e0b" stroke="#fbbf24" stroke-width="1"/>
+                            <polygon points="-10,-100 10,-90 160,-15 140,-25" fill="#fbbf24" stroke="#fef3c7" stroke-width="1"/>
+                            
+                            <!-- Center Probe Unit -->
+                            <polygon points="65,-52 85,-42 85,-22 65,-32" fill="#1e293b" stroke="#00ff88" stroke-width="1.5" id="gantry-core"/>
+                            <polygon points="85,-42 105,-52 105,-32 85,-22" fill="#0f172a" stroke="#00ff88" stroke-width="1.5" id="gantry-core-r"/>
+                            
+                            <!-- Downward Laser -->
+                            <line id="gantry-laser" x1="85" y1="-22" x2="85" y2="42" stroke="#00ff88" stroke-width="3" filter="url(#glow-green)"/>
+                            <ellipse id="gantry-target" cx="85" cy="42" rx="15" ry="7.5" fill="none" stroke="#00ff88" stroke-width="2" filter="url(#glow-green)"/>
+                            <circle cx="85" cy="42" r="3" fill="#fff"/>
+                            
+                            <text id="gantry-text" x="-40" y="-120" class="iso-text" fill="#00ff88" filter="url(#glow-green)">TRACING (FISIK → GL)</text>
+                            <text id="gantry-subtext" x="0" y="-105" class="iso-subtext" fill="#00ff88">PROBE ST-04</text>
+                        </g>
+
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Bottom Control Panel (Exactly like reference) -->
+            <div class="bottom-panel">
+                <div class="panel-left">
+                    <div class="panel-heading">
+                        <span>VEKTOR PENGUJIAN TRANSAKSI</span>
+                        <span style="color: var(--neon-orange)">ARENS METHODOLOGY</span>
+                    </div>
+                    <div class="vector-btns">
+                        <button id="btn-vouching" class="vector-btn vouching">← VOUCHING (OCCURRENCE)</button>
+                        <button id="btn-tracing" class="vector-btn tracing active">TRACING (COMPLETENESS) →</button>
+                    </div>
+
+                    <div class="slider-container">
+                        <div class="slider-label">
+                            <span>TRAVERSE POSISI GANTRY (X-AXIS):</span>
+                            <span id="slider-val" style="color: var(--neon-orange); font-weight: bold; text-shadow: 0 0 5px rgba(255,140,0,0.5);">82%</span>
+                        </div>
+                        <!-- Slider input exact match -->
+                        <input type="range" id="gantry-slider" min="0" max="100" value="82">
+                    </div>
+
+                    <div class="panel-heading" style="margin-top: 15px;">LOMPAT KE TITIK TEMUAN AUDIT:</div>
+                    <div class="jump-grid">
+                        <button class="jump-btn" data-st="ST-01">ST-01: Limit</button>
+                        <button class="jump-btn" data-st="ST-02">ST-02: Harga</button>
+                        <button class="jump-btn" data-st="ST-03">ST-03: Cutoff</button>
+                        <button class="jump-btn active" data-st="ST-04">ST-04: unbilled</button>
+                        <button class="jump-btn" data-st="ST-05">ST-05: Delay cek</button>
+                        <button class="jump-btn" data-st="ST-06">ST-06: Dual sub</button>
+                    </div>
+                </div>
+
+                <div class="panel-right">
+                    <div class="detail-header-box">
+                        <div class="detail-title" id="detail-title">ST-04 STASIUN 04: DOK SENSOR UNBILLED // CV BINTANG TIMUR</div>
+                        <div class="detail-badge" id="detail-badge">COMPLETENESS (KELENGKAPAN)</div>
+                    </div>
+                    <div class="detail-desc" id="detail-desc">
+                        Barang telah dikirim secara fisik pada 29/12/2023 berdasarkan Surat Jalan nomor BL-7706 senilai Rp 75.000.000, namun bagian penagihan lalai menerbitkan faktur hingga penutupan buku tahun 2023. Penjualan dan piutang akhir tahun mengalami kurang saji (understated).
+                    </div>
+                    
+                    <div class="audit-trail">
+                        <div class="audit-trail-title">JEJAK PEMERIKSAAN DOKUMEN (AUDIT TRAIL):</div>
+                        <div class="trail-flow" id="trail-flow">
+                            <!-- Injected by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 2: Kertas Kerja PAJE -->
+        <div class="tab-pane" id="tab-2">
+            <div class="tab-content-scroll">
+                <h2 style="color: var(--neon-orange); margin-bottom: 20px; font-family: 'JetBrains Mono', monospace;">📄 KERTAS KERJA PROPOSED AUDIT JOURNAL ENTRIES (PAJE)</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ref</th>
+                            <th>Deskripsi Temuan</th>
+                            <th>Akun Terdampak</th>
+                            <th>Debit (Rp)</th>
+                            <th>Kredit (Rp)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="color:var(--neon-blue); font-weight:bold;">ST-03</td>
+                            <td>Koreksi Cutoff Penjualan Fiktif 2023 (Overstatement)</td>
+                            <td>Penjualan<br>Piutang Usaha</td>
+                            <td style="font-family:monospace;">210.000.000<br>-</td>
+                            <td style="font-family:monospace;">-<br>210.000.000</td>
+                        </tr>
+                        <tr>
+                            <td style="color:var(--neon-green); font-weight:bold;">ST-04</td>
+                            <td>Koreksi Unbilled Revenue (Understatement Completeness)</td>
+                            <td>Piutang Usaha<br>Penjualan</td>
+                            <td style="font-family:monospace;">75.000.000<br>-</td>
+                            <td style="font-family:monospace;">-<br>75.000.000</td>
+                        </tr>
+                        <tr>
+                            <td style="color:var(--neon-orange); font-weight:bold;">ST-02</td>
+                            <td>Koreksi Defisit Kalkulasi Penagihan (Accuracy)</td>
+                            <td>Biaya Lain-lain<br>Piutang Usaha</td>
+                            <td style="font-family:monospace;">5.000.000<br>-</td>
+                            <td style="font-family:monospace;">-<br>5.000.000</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab 3: Matriks Metodologi -->
+        <div class="tab-pane" id="tab-3">
+            <div class="tab-content-scroll">
+                <h2 style="color: var(--neon-blue); margin-bottom: 20px; font-family: 'JetBrains Mono', monospace;">⚙️ MATRIKS METODOLOGI ARENS (TOC & STOT)</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Asersi Audit</th>
+                            <th>Risiko Bawaan</th>
+                            <th>Prosedur Uji Pengendalian (TOC)</th>
+                            <th>Uji Substantif Transaksi (STOT)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="color:var(--neon-red); font-weight:bold;">Occurrence</td>
+                            <td>Tinggi (Risiko Overstatement)</td>
+                            <td>Pemeriksaan otorisasi kredit, verifikasi BL sebelum faktur diterbitkan</td>
+                            <td>Vouching jurnal penjualan ke faktur penjualan dan dokumen pengiriman (BL)</td>
+                        </tr>
+                        <tr>
+                            <td style="color:var(--neon-green); font-weight:bold;">Completeness</td>
+                            <td>Sedang (Risiko Understatement)</td>
+                            <td>Review urutan numerik dokumen BL, rekonsiliasi pengiriman fisik periodik</td>
+                            <td>Tracing dokumen pengiriman (BL) ke faktur penjualan dan jurnal penjualan</td>
+                        </tr>
+                        <tr>
+                            <td style="color:var(--neon-purple); font-weight:bold;">Authorization</td>
+                            <td>Tinggi (Fraud)</td>
+                            <td>Pemisahan tugas (Segregation of Duties) antara penagihan dan kasir</td>
+                            <td>Observasi dan inquiry akses sistem ERP modul AR dan Treasury</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // === Tab Navigation Logic ===
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.getAttribute('data-target')).classList.add('active');
+            });
+        });
+
+        // === Mouse Coordinate Tracking on Canvas ===
+        const canvas = document.getElementById('canvas-wrapper');
+        const coordDisplay = document.getElementById('coord-display');
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.round(e.clientX - rect.left);
+            const y = Math.round(e.clientY - rect.top);
+            coordDisplay.innerText = `KOORDINAT REL: X: ${x} | Y: ${y}`;
+        });
+
+        // === Audit Scenario Data (LENGKAP) ===
+        const auditData = {
+            'ST-01': { title: 'ST-01 STASIUN 01: SENSOR LIMIT KREDIT // PT SINAR JAYA', assertion: 'OCCURRENCE (KETERJADIAN)', badgeColor: 'rgba(255,51,102,0.1)', badgeText: 'var(--neon-red)', desc: 'Penjualan dicatat melebihi batas kredit tanpa otorisasi berjenjang yang valid. Risiko tingginya piutang tak tertagih meningkat.', trail: [{ t1: 'Jurnal Penjualan', t2: 'IN', c: 'var(--neon-red)' }, { t1: 'Batas Kredit GL-401', t2: 'OVERLIMIT', c: 'var(--neon-red)' }], vector: 'vouching', gantryText: 'VOUCHING (GL → FISIK)', gantryColor: 'var(--neon-red)', slider: 10, filterId: 'url(#glow-red)' },
+            'ST-02': { title: 'ST-02 STASIUN 02: CALC DEFICIT // PT MEGA KARYA', assertion: 'ACCURACY (AKURASI)', badgeColor: 'rgba(255,140,0,0.1)', badgeText: 'var(--neon-orange)', desc: 'Kesalahan matematis dalam perhitungan perkalian qty x harga pada faktur tagihan menyebabkan defisit nilai piutang secara sistemik.', trail: [{ t1: 'Faktur Asli', t2: '100 PCS', c: 'var(--text-muted)' }, { t1: 'Kalkulasi Sistem', t2: 'ERROR', c: 'var(--neon-orange)' }, { t1: 'Defisit Piutang', t2: '-5M', c: 'var(--neon-orange)' }], vector: 'vouching', gantryText: 'VOUCHING (REKALKULASI)', gantryColor: 'var(--neon-orange)', slider: 45, filterId: 'url(#glow-orange)' },
+            'ST-03': { title: 'ST-03 STASIUN 03: CUTOFF TRIP // CV ABADI', assertion: 'CUTOFF (PISAH BATAS)', badgeColor: 'rgba(0,210,255,0.1)', badgeText: 'var(--neon-blue)', desc: 'Barang dikirimkan secara riil pada minggu pertama tahun 2024, namun penjualan telah diakui dan dicatat pada buku akhir tahun 2023 demi mengejar target laba.', trail: [{ t1: 'GL Penjualan', t2: 'ENTRY 2023', c: 'var(--neon-blue)' }, { t1: 'Tgl Surat Jalan', t2: 'JAN 2024', c: 'var(--neon-red)' }, { t1: 'Overstatement', t2: '210M', c: 'var(--neon-red)' }], vector: 'vouching', gantryText: 'VOUCHING (GL → BL)', gantryColor: 'var(--neon-blue)', slider: 75, filterId: 'url(#glow-blue)' },
+            'ST-04': { title: 'ST-04 STASIUN 04: DOK SENSOR UNBILLED // CV BINTANG TIMUR', assertion: 'COMPLETENESS (KELENGKAPAN)', badgeColor: 'rgba(0,255,136,0.1)', badgeText: 'var(--neon-green)', desc: 'Barang telah dikirim secara fisik pada 29/12/2023 berdasarkan Surat Jalan nomor BL-7706 senilai Rp 75.000.000, namun bagian penagihan lalai menerbitkan faktur hingga penutupan buku tahun 2023. Penjualan dan piutang akhir tahun mengalami kurang saji (understated).', trail: [{ t1: 'Kargo Dikirim Fisik', t2: 'OUT', c: 'var(--neon-green)' }, { t1: 'Surat Jalan BL-7706 (29/12)', t2: 'SIGNED', c: 'var(--neon-green)' }, { t1: 'Bagian Billing Terlewat', t2: 'NO INVOICE', c: 'var(--text-muted)' }, { t1: 'Understatement Piutang 75M', t2: 'OMISSION', c: 'var(--neon-orange)' }], vector: 'tracing', gantryText: 'TRACING (FISIK → GL)', gantryColor: 'var(--neon-green)', slider: 82, filterId: 'url(#glow-green)' },
+            'ST-05': { title: 'ST-05 STASIUN 05: 5-DAY FLOAT DELAY // PT SEMESTA', assertion: 'TIMING / POSTING', badgeColor: 'rgba(0,210,255,0.1)', badgeText: 'var(--neon-blue)', desc: 'Penerimaan kas (cek) dari pelanggan tertunda penyetorannya ke bank (float) selama 5 hari. Hal ini mengindikasikan adanya skema lapping (gali lubang tutup lubang) kasir.', trail: [{ t1: 'Cek Diterima', t2: 'TGL 25', c: 'var(--text-muted)' }, { t1: 'Disetor ke Bank', t2: 'TGL 30', c: 'var(--neon-orange)' }, { t1: 'Indikasi Lapping', t2: 'FLOAT RISK', c: 'var(--neon-red)' }], vector: 'tracing', gantryText: 'TRACING (BANK → GL)', gantryColor: 'var(--neon-blue)', slider: 60, filterId: 'url(#glow-blue)' },
+            'ST-06': { title: 'ST-06 STASIUN 06: SEGREGATION LEAK // INTERNAL', assertion: 'AUTHORIZATION (OTORISASI)', badgeColor: 'rgba(176,92,255,0.1)', badgeText: 'var(--neon-purple)', desc: 'Ditemukan kebocoran kontrol pemisahan tugas (Segregation of Duties). Staf yang memiliki akses ke modul penerimaan kas juga dapat melakukan jurnal penyesuaian piutang (AR).', trail: [{ t1: 'Akses Kasir', t2: 'GRANTED', c: 'var(--neon-yellow)' }, { t1: 'Akses Jurnal AR', t2: 'GRANTED', c: 'var(--neon-yellow)' }, { t1: 'Risiko Fraud / Penggelapan', t2: 'CRITICAL', c: 'var(--neon-red)' }], vector: 'vouching', gantryText: 'CONTROL TEST', gantryColor: 'var(--neon-purple)', slider: 30, filterId: 'url(#glow-orange)' }
+        };
+
+        const gantry = document.getElementById('gantry-system');
+        const slider = document.getElementById('gantry-slider');
+        const sliderVal = document.getElementById('slider-val');
+        
+        // Track Math Base Points (Matches SVG Transform)
+        // Track 1 Line: (-250, 75) to (250, 325). Length in X is 500, Y is 250.
+        // Left Foot of Gantry rests on Track 1.
+        
+        function updateGantry(val) {
+            sliderVal.innerText = val + '%';
+            slider.value = val;
+            
+            // Calculate isometric position based on percentage (val / 100)
+            const calcX = -250 + (val / 100) * 500;
+            const calcY = 75 + (val / 100) * 250;
+            
+            gantry.setAttribute('transform', `translate(${calcX}, ${calcY})`);
+        }
+
+        // Event Listener for Slider Drag
+        slider.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            updateGantry(val);
+            
+            // Auto-snap data panel if near a station
+            let closest = 'ST-04', min = 100;
+            for (const [k, d] of Object.entries(auditData)) {
+                if (Math.abs(d.slider - val) < min) { min = Math.abs(d.slider - val); closest = k; }
+            }
+            // Update panel text only if within 5% of a node to avoid jittering
+            if (min < 5) updateDetailPanel(closest, false); 
+        });
+
+        function updateDetailPanel(key, moveGantry = true) {
+            const d = auditData[key];
+            if(!d) return;
+            
+            // Update Detail Box Texts
+            const titleEl = document.getElementById('detail-title');
+            titleEl.innerText = d.title;
+            titleEl.style.color = d.badgeText;
+            
+            const badgeEl = document.getElementById('detail-badge');
+            badgeEl.innerText = d.assertion; 
+            badgeEl.style.background = d.badgeColor; 
+            badgeEl.style.color = d.badgeText; 
+            badgeEl.style.borderColor = d.badgeText;
+            
+            document.getElementById('detail-desc').innerText = d.desc;
+
+            // Generate Audit Trail Nodes (Flowchart style)
+            const trailContainer = document.getElementById('trail-flow');
+            trailContainer.innerHTML = '';
+            d.trail.forEach((step, i) => {
+                trailContainer.innerHTML += `
+                    <div class="trail-step">
+                        <span style="color:${d.badgeText}">●</span> 
+                        ${step.t1} 
+                        <span class="trail-step-tag" style="color:${step.c}">${step.t2}</span>
+                    </div>`;
+                if(i < d.trail.length - 1) {
+                    trailContainer.innerHTML += `<div class="trail-arrow">→</div>`;
+                }
+            });
+
+            // Update Vektor Buttons
+            document.querySelectorAll('.vector-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(d.vector === 'vouching' ? 'btn-vouching' : 'btn-tracing').classList.add('active');
+
+            // Update Jump Buttons Active State
+            document.querySelectorAll('.jump-btn').forEach(btn => {
+                btn.classList.remove('active'); 
+                btn.style.color = ''; btn.style.borderColor = ''; btn.style.boxShadow = '';
+                if(btn.dataset.st === key) { 
+                    btn.classList.add('active'); 
+                    btn.style.color = d.badgeText; 
+                    btn.style.borderColor = d.badgeText; 
+                    btn.style.boxShadow = `0 0 10px ${d.badgeColor}`;
+                }
+            });
+
+            // Update 3D Gantry Colors and Text
+            document.getElementById('gantry-text').textContent = d.gantryText;
+            document.getElementById('gantry-subtext').textContent = `PROBE ${key}`;
+            
+            ['gantry-text', 'gantry-subtext'].forEach(id => {
+                document.getElementById(id).setAttribute('fill', d.gantryColor);
+                document.getElementById(id).setAttribute('filter', d.filterId);
+            });
+            ['gantry-laser', 'gantry-target', 'gantry-core', 'gantry-core-r'].forEach(id => {
+                document.getElementById(id).setAttribute('stroke', d.gantryColor);
+            });
+            document.getElementById('gantry-laser').setAttribute('filter', d.filterId);
+            document.getElementById('gantry-target').setAttribute('filter', d.filterId);
+
+            // Move the actual Gantry position smoothly
+            if(moveGantry) updateGantry(d.slider);
+        }
+
+        // Bind clicks to Jump Buttons
+        document.querySelectorAll('.jump-btn').forEach(btn => {
+            btn.addEventListener('click', e => updateDetailPanel(e.currentTarget.dataset.st));
+        });
+
+        // Bind clicks to Isometric 3D Nodes! (Makes Canvas Interactive)
+        document.querySelectorAll('.iso-node').forEach(node => {
+            node.addEventListener('click', e => {
+                const stKey = e.currentTarget.getAttribute('data-st');
+                updateDetailPanel(stKey);
+            });
+        });
+
+        // Initialize Default View
+        updateDetailPanel('ST-04');
+    </script>
+</body>
+</html>
